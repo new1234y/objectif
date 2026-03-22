@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracker Minimaliste Pro</title>
+    <style>
+        :root {
+            --bg-color: #f7f7f9; /* Blanc très légèrement cassé pour faire ressortir les ombres */
+            --text-color: #111111;
+            --border-color: #e2e2e5;
+            --accent-color: #8b0000; /* Rouge foncé */
+            --success-color: #000000; /* Validation en noir pour rester minimaliste */
+            --shadow-light: #ffffff;
+            --shadow-dark: rgba(0, 0, 0, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Effet de Grain */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            opacity: 0.04;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 26px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 25px;
+            font-weight: 800;
+        }
+
+        h2 { font-size: 16px; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; color: #555;}
+
+        /* Navigation */
+        .tabs {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            background: var(--bg-color);
+            border-radius: 12px;
+            padding: 5px;
+            box-shadow: 4px 4px 10px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            padding: 12px 10px;
+            font-size: 13px;
+            cursor: pointer;
+            color: #888;
+            text-transform: uppercase;
+            font-weight: bold;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            color: var(--text-color);
+            background: var(--shadow-light);
+            box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px #ffffff;
+        }
+
+        /* Sections */
+        .section { display: none; animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .section.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- CARTES OBJECTIFS (NEW GENRE) --- */
+        .task-card {
+            background: var(--bg-color);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 6px 6px 15px var(--shadow-dark), -6px -6px 15px var(--shadow-light);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            transition: 0.3s;
+        }
+
+        .task-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-title { font-size: 18px; font-weight: 700; }
+        .task-points { font-size: 13px; color: #666; font-weight: 600; background: #eee; padding: 4px 10px; border-radius: 20px; }
+
+        .task-actions {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        /* Boutons Actions (Croix et OK) */
+        .action-circle {
+            flex: 1;
+            height: 45px;
+            border-radius: 12px;
+            border: none;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+
+        .btn-fail {
+            background-color: #ffffff;
+            color: var(--accent-color);
+            box-shadow: 3px 3px 8px var(--shadow-dark);
+            border: 1px solid #f0f0f0;
+        }
+
+        .btn-success {
+            background-color: var(--text-color);
+            color: #ffffff;
+            box-shadow: 3px 3px 8px rgba(0,0,0,0.2);
+        }
+
+        /* États Actifs */
+        .task-card.status-done { border-left: 5px solid var(--text-color); }
+        .task-card.status-done .btn-success { transform: scale(0.95); opacity: 0.7; }
+        
+        .task-card.status-failed { border-left: 5px solid var(--accent-color); }
+        .task-card.status-failed .btn-fail { background-color: #ffe6e6; transform: scale(0.95); border-color: var(--accent-color); }
+
+        /* Forms & Standard Buttons */
+        input[type="text"], input[type="number"], input[type="month"] {
+            width: 100%; padding: 15px; margin-bottom: 15px;
+            background: var(--bg-color); border: none; border-radius: 12px;
+            box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
+            font-size: 16px; outline: none;
+        }
+
+        button.main-btn {
+            width: 100%; padding: 15px; background-color: var(--text-color); color: white;
+            border: none; border-radius: 12px; font-size: 15px; cursor: pointer; text-transform: uppercase;
+            font-weight: bold; margin-bottom: 15px; box-shadow: 4px 4px 10px var(--shadow-dark);
+        }
+
+        .secondary-btn {
+            background-color: var(--bg-color) !important; color: var(--text-color) !important;
+            border: 1px solid var(--border-color) !important; box-shadow: none !important;
+        }
+
+        /* Listes réglages */
+        .settings-list { list-style: none; }
+        .settings-list li {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px; background: #fff; border-radius: 12px; margin-bottom: 10px;
+            box-shadow: 2px 2px 8px var(--shadow-dark);
+        }
+        .delete-btn { background: none; border: none; color: #ccc; font-size: 22px; cursor: pointer; }
+        .delete-btn:hover { color: var(--accent-color); }
+
+        /* Tableau Récapitulatif */
+        .table-container { 
+            overflow-x: auto; 
+            background: #fff; 
+            border-radius: 12px; 
+            padding: 10px;
+            box-shadow: 4px 4px 15px var(--shadow-dark);
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 12px 8px; text-align: center; border-bottom: 1px solid var(--border-color); }
+        th { font-weight: 700; color: #555; text-transform: capitalize; white-space: nowrap; }
+        
+        .total-points {
+            font-size: 20px; font-weight: 900; color: var(--text-color);
+            text-align: center; margin-top: 25px; padding: 20px;
+            background: #fff; border-radius: 12px; box-shadow: 4px 4px 10px var(--shadow-dark);
+        }
+        .total-points span { color: var(--accent-color); }
+
+        .date-display { font-size: 15px; font-weight: 600; color: #666; margin-bottom: 25px; text-align: center; }
+        #import-input { display: none; }
+    </style>
+</head>
+<body>
+
+    <h1>Tracker</h1>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('daily')">Jour</button>
+        <button class="tab-btn" onclick="showTab('recap')">Récap</button>
+        <button class="tab-btn" onclick="showTab('settings')">Objectifs</button>
+    </div>
+
+    <main id="daily" class="section active">
+        <div class="date-display" id="current-date-display"></div>
+        <div id="daily-tasks"></div>
+    </main>
+
+    <main id="recap" class="section">
+        <input type="month" id="month-selector" onchange="renderRecap()">
+        <div class="table-container">
+            <table id="recap-table"></table>
+        </div>
+        <div class="total-points" id="monthly-total">0 pts</div>
+    </main>
+
+    <main id="settings" class="section">
+        <h2>Nouvel Objectif</h2>
+        <input type="text" id="obj-name" placeholder="Titre (ex: Lecture)">
+        <input type="number" id="obj-points" placeholder="Points (ex: 10)">
+        <button class="main-btn" onclick="addObjective()">Créer</button>
+
+        <h2 style="margin-top:35px;">Mes Objectifs</h2>
+        <ul class="settings-list" id="objectives-list"></ul>
+
+        <hr style="margin: 35px 0; border: 0; border-top: 1px solid var(--border-color);">
+        
+        <button class="main-btn secondary-btn" onclick="exportData()">Sauvegarder les données</button>
+        <input type="file" id="import-input" accept=".json" onchange="importData(event)">
+        <button class="main-btn secondary-btn" onclick="document.getElementById('import-input').click()">Restaurer une sauvegarde</button>
+    </main>
+
+    <script>
+        const STORAGE_KEY = 'tracker_pro_data';
+        let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { objectives: [], records: {} };
+
+        // --- MIGRATION DES ANCIENNES DONNÉES ---
+        // Convertit les anciens tableaux (ex: ["id1"]) en objets (ex: {"id1": 1}) pour le nouveau système
+        let needsSave = false;
+        for (let date in data.records) {
+            if (Array.isArray(data.records[date])) {
+                let newRecord = {};
+                data.records[date].forEach(id => newRecord[id] = 1);
+                data.records[date] = newRecord;
+                needsSave = true;
+            }
+        }
+        if (needsSave) saveData();
+
+        function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+        function getTodayString() {
+            const tzoffset = (new Date()).getTimezoneOffset() * 60000;
+            return (new Date(Date.now() - tzoffset)).toISOString().split('T')[0];
+        }
+
+        function showTab(tabId) {
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+
+            if(tabId === 'daily') renderDaily();
+            if(tabId === 'settings') renderObjectives();
+            if(tabId === 'recap') {
+                if(!document.getElementById('month-selector').value) {
+                    document.getElementById('month-selector').value = getTodayString().substring(0, 7);
+                }
+                renderRecap();
+            }
+        }
+
+        // --- OBJECTIFS ---
+        function addObjective() {
+            const name = document.getElementById('obj-name').value.trim();
+            const pts = document.getElementById('obj-points').value;
+            if(!name || !pts) return;
+
+            data.objectives.push({ id: Date.now().toString(), name, points: parseInt(pts) });
+            saveData();
+            document.getElementById('obj-name').value = ''; document.getElementById('obj-points').value = '';
+            renderObjectives();
+        }
+
+        function deleteObjective(id) {
+            if(confirm("Supprimer cet objectif ?")) {
+                data.objectives = data.objectives.filter(o => o.id !== id);
+                saveData(); renderObjectives();
+            }
+        }
+
+        function renderObjectives() {
+            const list = document.getElementById('objectives-list');
+            list.innerHTML = data.objectives.map(obj => `
+                <li>
+                    <strong>${obj.name}</strong> <span style="font-size:13px; color:#666;">±${obj.points} pts</span>
+                    <button class="delete-btn" onclick="deleteObjective('${obj.id}')">×</button>
+                </li>
+            `).join('');
+        }
+
+        // --- ACTIONS QUOTIDIENNES ---
+        function setTaskStatus(id, status) {
+            const today = getTodayString();
+            if(!data.records[today]) data.records[today] = {};
+            
+            // Si on clique sur le même bouton, ça annule l'action (remet à 0)
+            if(data.records[today][id] === status) {
+                delete data.records[today][id];
+            } else {
+                data.records[today][id] = status;
+            }
+            saveData();
+            renderDaily();
+        }
+
+        function renderDaily() {
+            const container = document.getElementById('daily-tasks');
+            const today = getTodayString();
+            document.getElementById('current-date-display').innerText = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+            
+            if(data.objectives.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color: #999; margin-top:30px;">Crée tes objectifs pour démarrer.</p>';
+                return;
+            }
+
+            const todayRecs = data.records[today] || {};
+            container.innerHTML = data.objectives.map(obj => {
+                const status = todayRecs[obj.id];
+                let cardClass = "";
+                if(status === 1) cardClass = "status-done";
+                if(status === -1) cardClass = "status-failed";
+
+                return `
+                <div class="task-card ${cardClass}">
+                    <div class="task-info">
+                        <span class="task-title">${obj.name}</span>
+                        <span class="task-points">± ${obj.points}</span>
+                    </div>
+                    <div class="task-actions">
+                        <button class="action-circle btn-fail" onclick="setTaskStatus('${obj.id}', -1)">✗</button>
+                        <button class="action-circle btn-success" onclick="setTaskStatus('${obj.id}', 1)">➔</button>
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        // --- RECAP & TABLEAU ---
+        function renderRecap() {
+            const monthVal = document.getElementById('month-selector').value;
+            if(!monthVal) return;
+            const [year, month] = monthVal.split('-');
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const table = document.getElementById('recap-table');
+            
+            // En-têtes améliorés (Les 3 premières lettres pour éviter un tableau trop large)
+            let html = `<tr><th>Date</th>${data.objectives.map(o => `<th>${o.name.substring(0,4)}.</th>`).join('')}<th>Tot.</th></tr>`;
+            let totalMonth = 0;
+
+            for(let d = 1; d <= daysInMonth; d++) {
+                const dStr = `${year}-${month}-${String(d).padStart(2, '0')}`;
+                const daily = data.records[dStr] || {};
+                let dPts = 0;
+                let hasData = false;
+                
+                let rowHtml = `<td>${d}</td>`;
+                data.objectives.forEach(o => {
+                    const status = daily[o.id];
+                    if(status === 1) {
+                        dPts += o.points; hasData = true;
+                        rowHtml += `<td style="color:var(--text-color); font-weight:bold;">✓</td>`;
+                    } else if(status === -1) {
+                        dPts -= o.points; hasData = true;
+                        rowHtml += `<td style="color:var(--accent-color); font-weight:bold;">✗</td>`;
+                    } else {
+                        rowHtml += `<td style="color:#ddd;">-</td>`;
+                    }
+                });
+                
+                // N'affiche le total que s'il y a eu une action ce jour-là
+                rowHtml += `<td><strong>${hasData ? dPts : '-'}</strong></td>`;
+                html += `<tr>${rowHtml}</tr>`;
+                totalMonth += dPts;
+            }
+            table.innerHTML = html;
+            
+            // Formatage du total global
+            let totalColor = totalMonth < 0 ? 'var(--accent-color)' : 'var(--text-color)';
+            document.getElementById('monthly-total').innerHTML = `Bilan du mois : <span style="color:${totalColor}">${totalMonth} pts</span>`;
+        }
+
+        // --- DONNEES ---
+        function exportData() {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `backup_tracker_pro.json`; a.click();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported.objectives && imported.records) {
+                        data = imported; saveData(); location.reload();
+                    }
+                } catch (err) { alert("Erreur de fichier."); }
+            };
+            reader.readAsText(file);
+        }
+
+        // Init
+        renderDaily();
+    </script>
+</body>
+</html>
